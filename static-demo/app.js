@@ -1,0 +1,21 @@
+const products=[
+ {id:1,name:'晨雾陶瓷杯',category:'居家好物',desc:'手作釉面 · 轻盈日常',price:89,icon:'☕',badge:'人气单品',tone:'#e8e6dc',shape:'#9b8e7b'},
+ {id:2,name:'山茶花香薰',category:'香氛护理',desc:'自然植物香 · 温柔留香',price:129,icon:'✿',badge:'新品',tone:'#efe3db',shape:'#c78f76'},
+ {id:3,name:'云朵针织托特包',category:'穿搭灵感',desc:'柔软针织 · 轻松出行',price:159,icon:'♧',badge:'编辑推荐',tone:'#e5e9df',shape:'#71836d'},
+ {id:4,name:'午后手账本',category:'文具纸品',desc:'细腻纸感 · 记录灵感',price:49,icon:'▤',badge:'',tone:'#e8e1d4',shape:'#b39b76'},
+ {id:5,name:'海盐身体乳',category:'香氛护理',desc:'清爽保湿 · 日常呵护',price:79,icon:'❋',badge:'温和配方',tone:'#e2e9e7',shape:'#8fa9a1'},
+ {id:6,name:'原木香插',category:'居家好物',desc:'天然木纹 · 慢享片刻',price:68,icon:'⌁',badge:'',tone:'#eee5d8',shape:'#a88762'},
+ {id:7,name:'小花胸针',category:'穿搭灵感',desc:'手工珐琅 · 点亮穿搭',price:39,icon:'✿',badge:'',tone:'#f0e3df',shape:'#bf7d72'},
+ {id:8,name:'旅行灵感卡',category:'文具纸品',desc:'一套 12 张 · 随心收藏',price:35,icon:'✉',badge:'限定款',tone:'#e4e8ee',shape:'#8192a5'}
+];
+let category='全部商品',cart=JSON.parse(localStorage.getItem('mini-mall-demo-cart')||'{}');
+const money=n=>'¥'+n.toFixed(0),$=s=>document.querySelector(s);let toastTimer;
+function showToast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2100)}
+function drawCategories(){const cats=['全部商品',...new Set(products.map(p=>p.category))];$('#categories').innerHTML=cats.map(c=>`<button class="${category===c?'active':''}" data-category="${c}">${c}</button>`).join('');document.querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{category=b.dataset.category;drawCategories();drawProducts()})}
+function drawProducts(){let list=products.filter(p=>(category==='全部商品'||p.category===category)&&p.name.toLowerCase().includes($('#search').value.trim().toLowerCase()));if($('#sort').value==='low')list.sort((a,b)=>a.price-b.price);if($('#sort').value==='high')list.sort((a,b)=>b.price-a.price);$('#productTotal').textContent=`${list.length} 件好物`;$('#grid').innerHTML=list.length?list.map(p=>`<article class="card"><div class="product-image" style="--tone:${p.tone};--shape:${p.shape}" data-detail="${p.id}">${p.badge?`<span class="badge">${p.badge}</span>`:''}<div class="shape">${p.icon}</div></div><div class="product-info"><h3>${p.name}</h3><p>${p.desc}</p><div class="product-bottom"><span class="price">${money(p.price)}</span><button class="add" data-add="${p.id}" aria-label="加入购物袋">+</button></div></div></article>`).join():'<p class="empty">没有找到相关商品，试试其他关键词吧。</p>';document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>add(+b.dataset.add));document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>{const p=products.find(x=>x.id===+b.dataset.detail);showToast(`${p.name} · ${p.desc} · 演示商品`)})}
+function add(id){cart[id]=(cart[id]||0)+1;save();showToast('已加入购物袋（仅本地演示）')}
+function save(){localStorage.setItem('mini-mall-demo-cart',JSON.stringify(cart));drawCart()}
+function drawCart(){const entries=Object.entries(cart).filter(([,q])=>q>0);let count=entries.reduce((s,[,q])=>s+q,0),sum=0;$('#cartCount').textContent=count;$('#drawerCount').textContent=`(${count} 件)`;$('#cartItems').innerHTML=entries.length?entries.map(([id,q])=>{const p=products.find(x=>x.id===+id);sum+=p.price*q;return `<div class="cart-row"><div class="mini-image" style="--tone:${p.tone}">${p.icon}</div><div><strong>${p.name}</strong><small>${money(p.price)} · 演示商品</small></div><div class="qty"><button data-qty="${id}" data-delta="-1">−</button>${q}<button data-qty="${id}" data-delta="1">+</button></div></div>`}).join(''):'<div class="empty">购物袋还是空的<br>去挑选几件喜欢的好物吧</div>';$('#cartTotal').textContent=money(sum);document.querySelectorAll('[data-qty]').forEach(b=>b.onclick=()=>{let id=b.dataset.qty;cart[id]+=+b.dataset.delta;if(cart[id]<=0)delete cart[id];save()})}
+function openCart(v){$('#drawer').classList.toggle('open',v);$('#drawer').setAttribute('aria-hidden',String(!v))}
+$('#search').addEventListener('input',drawProducts);$('#sort').addEventListener('change',drawProducts);$('#cartOpen').onclick=()=>openCart(true);$('#cartClose').onclick=()=>openCart(false);$('#drawer').onclick=e=>{if(e.target===$('#drawer'))openCart(false)};$('#checkout').onclick=()=>showToast('演示结算完成：未创建真实订单');$('#login').onclick=()=>showToast('登录功能为演示状态，不收集账号信息');
+drawCategories();drawProducts();drawCart();
